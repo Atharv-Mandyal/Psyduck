@@ -1,25 +1,344 @@
 {
   "entities": {
     "UserProfile": {
-      "title": "User Profile",
-      "description": "Represents a user's profile data. This is used to personalize the user experience.",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
       "type": "object",
+      "description": "Represents a user profile within the Psyduck application.",
       "properties": {
-        "name": { "type": "string" },
-        "age": { "type": "number" },
-        "gender": { "type": "string" },
-        "interests": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user profile.",
+          "format": "uuid"
+        },
+        "age": {
+          "type": "number",
+          "description": "The user's age.",
+          "format": "integer"
+        },
+        "gender": {
+          "type": "string",
+          "description": "The user's gender identity.",
+          "format": "string"
+        },
+        "interests": {
+          "type": "array",
+          "description": "An array of the user's interests.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        }
       },
-      "required": ["name", "age", "gender", "interests"]
+      "required": [
+        "id",
+        "age",
+        "gender",
+        "interests",
+        "email"
+      ]
+    },
+    "ChatbotPersonality": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatbotPersonality",
+      "type": "object",
+      "description": "Represents a chatbot personality.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Chatbot Personality.",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the chatbot personality."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the chatbot personality and its intended use."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "The initial prompt or instructions for the chatbot's behavior."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "prompt"
+      ]
+    },
+    "PsychologicalTest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PsychologicalTest",
+      "type": "object",
+      "description": "Represents a psychological test available in the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the psychological test.",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the psychological test."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the test and its purpose."
+        },
+        "questions": {
+          "type": "array",
+          "description": "Array of questions for the test.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "questions"
+      ]
+    },
+    "TestResult": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TestResult",
+      "type": "object",
+      "description": "Represents the result of a psychological test taken by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the test result.",
+          "format": "uuid"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N TestResult)"
+        },
+        "testId": {
+          "type": "string",
+          "description": "Reference to PsychologicalTest. (Relationship: PsychologicalTest 1:N TestResult)"
+        },
+        "answers": {
+          "type": "array",
+          "description": "Array of user's answers to the test questions.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "score": {
+          "type": "number",
+          "description": "The user's score on the test.",
+          "format": "number"
+        },
+        "dateTaken": {
+          "type": "string",
+          "description": "The date and time the test was taken.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "testId",
+        "answers",
+        "score",
+        "dateTaken"
+      ]
+    },
+    "DistractionRecommendation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DistractionRecommendation",
+      "type": "object",
+      "description": "Represents a personalized distraction recommendation for a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the recommendation.",
+          "format": "uuid"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N DistractionRecommendation)"
+        },
+        "recommendation": {
+          "type": "string",
+          "description": "The recommended distraction, hobby, or activity."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason why this distraction was recommended (based on user preferences and assessment results)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "recommendation",
+        "reason"
+      ]
+    },
+    "CommunityHub": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CommunityHub",
+      "type": "object",
+      "description": "Represents a community forum where users with similar chatbot preferences can connect.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the community hub.",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the community hub."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the community hub and its focus."
+        },
+        "chatbotPersonalityIds": {
+          "type": "array",
+          "description": "References to ChatbotPersonalities. (Relationship: ChatbotPersonality N:N CommunityHub)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "References to UserProfiles. (Relationship: UserProfile N:N CommunityHub)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "chatbotPersonalityIds"
+      ]
     }
   },
   "auth": {
-    "providers": ["password"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/users/{userId}": {
-      "schema": { "$ref": "#/backend/entities/UserProfile" },
-      "description": "Stores user profile information for each user."
-    }
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information. Path-based ownership ensures only the user can access their profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/chatbot_personalities/{chatbotPersonalityId}",
+        "definition": {
+          "entityName": "ChatbotPersonality",
+          "schema": {
+            "$ref": "#/backend/entities/ChatbotPersonality"
+          },
+          "description": "Stores chatbot personality definitions. Assumed public read access.",
+          "params": [
+            {
+              "name": "chatbotPersonalityId",
+              "description": "The unique identifier of the chatbot personality."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/psychological_tests/{psychologicalTestId}",
+        "definition": {
+          "entityName": "PsychologicalTest",
+          "schema": {
+            "$ref": "#/backend/entities/PsychologicalTest"
+          },
+          "description": "Stores psychological test definitions. Assumed public read access.",
+          "params": [
+            {
+              "name": "psychologicalTestId",
+              "description": "The unique identifier of the psychological test."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/test_results/{testResultId}",
+        "definition": {
+          "entityName": "TestResult",
+          "schema": {
+            "$ref": "#/backend/entities/TestResult"
+          },
+          "description": "Stores test results for a user. Path-based ownership under the user profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "testResultId",
+              "description": "The unique identifier of the test result."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/distraction_recommendations/{distractionRecommendationId}",
+        "definition": {
+          "entityName": "DistractionRecommendation",
+          "schema": {
+            "$ref": "#/backend/entities/DistractionRecommendation"
+          },
+          "description": "Stores distraction recommendations for a user. Path-based ownership under the user profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "distractionRecommendationId",
+              "description": "The unique identifier of the distraction recommendation."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/community_hubs/{communityHubId}",
+        "definition": {
+          "entityName": "CommunityHub",
+          "schema": {
+            "$ref": "#/backend/entities/CommunityHub"
+          },
+          "description": "Stores community hub information. Includes denormalized 'memberIds' array for authorization independence.",
+          "params": [
+            {
+              "name": "communityHubId",
+              "description": "The unique identifier of the community hub."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the Psyduck application. It leverages path-based ownership for private user data and a membership map for collaborative community hubs. Denormalization is used to avoid `get()` calls in security rules, enabling atomic operations and simplifying security management.\n\n*   **User Profiles:** Stored under `/users/{userId}`. This path-based ownership provides clear and secure access control. Test Results and Distraction Recommendations are stored as subcollections to the User Profiles.\n*   **Chatbot Personalities:** Stored in a root-level collection `/chatbot_personalities`. Public read access is assumed, with administrative controls for creation/updates (handled via separate mechanism).\n*   **Psychological Tests:** Stored in a root-level collection `/psychological_tests`. Public read access is assumed, with administrative controls for creation/updates (handled via separate mechanism).\n*   **Community Hubs:** Stored in a root-level collection `/community_hubs`. The `memberIds` array within each document denormalizes membership for efficient `list` operations and authorization. This membership map enables users to securely view and interact with the community hubs they belong to.\n*   **Test Results** and **Distraction Recommendations:** Stored as subcollections of `/users/{userId}` because they represent a `UserProfile 1:N` relationship. This enables secure and efficient retrieval of data associated with a specific user.\n\nThis structure supports the required QAPs by:\n\n*   **Authorization Independence:** By denormalizing authorization data (e.g., `memberIds` in `CommunityHub`) into the documents themselves, we avoid relying on `get()` calls in security rules. This enables atomic operations and simplifies security logic.\n*   **Secure List Operations:** Segregation of data into different collections based on access needs ensures that `list` operations can be secured appropriately using rules that check the user's role or membership without filtering.\n*   **DBAC:** User roles are managed directly by the user ID. The absence of custom claims simplifies the system architecture and enhances security by keeping authorization tied directly to Firebase Authentication."
   }
 }

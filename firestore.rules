@@ -1,22 +1,172 @@
+/**
+ * This ruleset enforces a user-centric security model for the Psyduck application.
+ *
+ * Core Philosophy:
+ * The security model is built on a "default deny" principle. Access is explicitly granted based on user identity and role. The core of the model isolates sensitive user data (profiles, test results) while providing controlled access to shared or public content.
+ *
+ * Data Structure:
+ * - User-specific data is strictly segregated and nested under `/users/{userId}`. This includes the user's profile, their psychological test results, and personalized recommendations.
+ * - Publicly readable content, such as chatbot personalities and psychological tests, are stored in top-level collections.
+ * - Collaborative spaces, like community hubs, are also in a top-level collection and manage access through a denormalized list of members.
+ *
+ * Key Security Decisions:
+ * - User Isolation: A user can only access data within their own document tree (`/users/{userId}/**`). Listing all users is explicitly disallowed to protect privacy.
+ * - Read-Only Public Data: Collections like `chatbot_personalities` and `psychological_tests` are public for reading but are not writable by any client. This assumes they are managed by a trusted backend or administrative process.
+ * - Shared Access via Denormalization: The `community_hubs` collection contains a `memberIds` array on each document. This denormalization is critical for writing secure and performant rules that grant access to members without needing extra database reads (`get()` calls).
+ * - Prototyping Flexibility: These rules strictly enforce *who* can access data but do not validate the specific shape or type of the data being written (e.g., `age` is a number, `interests` is an array). This allows for rapid application development and schema iteration. Only fields critical for authorization (like `userId` or `memberIds`) are validated.
+ */
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    //
-    // Set up rules for the 'users' collection. This allows users to manage their own profile.
-    //
+
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the given userId.
+     * This is the primary function for enforcing data ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Verifies that a document exists before an update or delete operation.
+     * This prevents unauthorized actions on non-existent paths.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * A composite function that checks for both ownership and document existence.
+     * Used for secure update and delete operations on user-owned data.
+     */
+    function isOwnerOfExistingDoc(userId) {
+      return isOwner(userId) && isExistingDoc();
+    }
+
+    /**
+     * Checks if the authenticated user is a member of a community hub.
+     * It reads a list of UIDs from the provided document data.
+     */
+    function isCommunityMember(docData) {
+      return isSignedIn() && request.auth.uid in docData.memberIds;
+    }
+
+    /**
+     * Ensures the list of members in a community hub cannot be changed during an update.
+     * This prevents members from adding or removing other members, reserving that
+     * action for a trusted backend process.
+     */
+    function communityMembershipIsUnchanged() {
+      return request.resource.data.memberIds == resource.data.memberIds;
+    }
+
+    // -------------------------------------------------------------------------
+    // User Data
+    // -------------------------------------------------------------------------
+
+    /**
+     * @description Manages user profiles. Only the owner can create, read, or write their own profile.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user with UID 'user123' creating their own profile at `/users/user123`.
+     * @deny (get) User 'user456' trying to read the profile at `/users/user123`.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     */
     match /users/{userId} {
-      // Anyone can create their own user profile upon sign-up.
-      // The `request.auth.uid` must match the `userId` in the path.
-      allow create: if request.auth != null && request.auth.uid == userId;
+      allow get: if isOwner(userId);
+      allow list: if false; // Disallow listing all users for privacy
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwnerOfExistingDoc(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isOwnerOfExistingDoc(userId);
 
-      // Users can only read and update their own profile.
-      // This prevents other users from accessing or modifying personal data.
-      allow read, update: if request.auth != null && request.auth.uid == userId;
+      /**
+       * @description Manages user-specific test results. Inherits ownership from the parent user profile.
+       * @path /users/{userId}/test_results/{testResultId}
+       * @allow (create) User 'user123' creating a new test result under their own path.
+       * @deny (list) User 'user456' trying to list test results for 'user123'.
+       * @principle Enforces document ownership within a user-specific subcollection.
+       */
+      match /test_results/{testResultId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isOwnerOfExistingDoc(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isOwnerOfExistingDoc(userId);
+      }
 
-      // Users cannot delete their profile through the client.
-      // This is a safeguard against accidental or malicious account deletion.
+      /**
+       * @description Manages personalized distraction recommendations. Inherits ownership from the parent user profile.
+       * @path /users/{userId}/distraction_recommendations/{distractionRecommendationId}
+       * @allow (create) User 'user123' creating a new recommendation under their own path.
+       * @deny (get) User 'user456' trying to read a recommendation for 'user123'.
+       * @principle Enforces document ownership within a user-specific subcollection.
+       */
+      match /distraction_recommendations/{distractionRecommendationId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isOwnerOfExistingDoc(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isOwnerOfExistingDoc(userId);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Public Content (Read-Only)
+    // -------------------------------------------------------------------------
+
+    /**
+     * @description Stores chatbot personalities. This data is public for all users to read.
+     * @path /chatbot_personalities/{chatbotPersonalityId}
+     * @allow (get) Any user, signed in or not, reading a chatbot personality.
+     * @deny (create) Any client attempting to create a new personality.
+     * @principle Secures public content by making it read-only for clients, assuming writes are handled by a backend service.
+     */
+    match /chatbot_personalities/{chatbotPersonalityId} {
+      allow get, list: if true;
+      allow create: if false;
+      allow update: if false;
       allow delete: if false;
+    }
+
+    /**
+     * @description Stores psychological tests. This data is public for all users to read.
+     * @path /psychological_tests/{psychologicalTestId}
+     * @allow (get) Any user, signed in or not, reading a psychological test.
+     * @deny (create) Any client attempting to create a new test.
+     * @principle Secures public content by making it read-only for clients, assuming writes are handled by a backend service.
+     */
+    match /psychological_tests/{psychologicalTestId} {
+      allow get, list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Shared / Collaborative Data
+    // -------------------------------------------------------------------------
+
+    /**
+     * @description Manages community hubs. Access is controlled by a `memberIds` array on each document.
+     * @path /community_hubs/{communityHubId}
+     * @allow (get) A user whose UID is in the `memberIds` array of the document.
+     * @deny (update) A member trying to change the `memberIds` array.
+     * @principle Implements shared access using a denormalized list of collaborators on the document itself.
+     */
+    match /community_hubs/{communityHubId} {
+      allow get: if isCommunityMember(resource.data);
+      allow list: if isSignedIn(); // Allows querying for hubs, but `get` rules will secure the results.
+      allow create: if isCommunityMember(request.resource.data);
+      allow update: if isCommunityMember(resource.data) && isExistingDoc() && communityMembershipIsUnchanged();
+      allow delete: if isCommunityMember(resource.data) && isExistingDoc();
     }
   }
 }

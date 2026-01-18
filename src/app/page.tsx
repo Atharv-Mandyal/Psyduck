@@ -89,7 +89,7 @@ export default function OnboardingPage() {
     } catch (error: any) {
         console.error("Error creating account:", error);
         
-        let description = error.message || "An unknown error occurred. Please try again.";
+        let description = "An unknown error occurred. Please try again.";
         if (error.code === 'auth/email-already-in-use') {
             description = "This email is already in use. Please use a different email or log in.";
         } else if (error.code === 'auth/weak-password') {

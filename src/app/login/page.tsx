@@ -60,6 +60,8 @@ export default function LoginPage() {
       let description = "An unknown error occurred. Please try again.";
       if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         description = 'Invalid email or password. Please try again.';
+      } else if (error.code === 'auth/configuration-not-found') {
+        description = "The application's authentication service is still being configured. Please try again in a moment."
       }
 
       toast({

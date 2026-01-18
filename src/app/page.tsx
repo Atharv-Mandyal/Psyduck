@@ -77,17 +77,35 @@ export default function OnboardingPage() {
   }, [auth, user, userLoading, toast]);
 
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!user || !firestore) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    let currentUser = user;
+
+    // If there's no user, try one more time to sign in.
+    if (!currentUser && auth) {
+      try {
+        const userCredential = await signInAnonymously(auth);
+        currentUser = userCredential.user;
+      } catch (error) {
+        console.error("Anonymous sign-in failed during submit:", error);
+        toast({
+          variant: "destructive",
+          title: "Authentication Failed",
+          description: "We couldn't connect to the server. Please try again in a moment.",
+        });
+        return;
+      }
+    }
+    
+    if (!currentUser || !firestore) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not save profile. Firebase not available.',
+        description: 'Could not save profile. Your session may have expired. Please refresh and try again.',
       });
       return;
     }
     
-    const userRef = doc(firestore, 'users', user.uid);
+    const userRef = doc(firestore, 'users', currentUser.uid);
     setDoc(userRef, values)
       .then(() => {
         router.push(`/dashboard`);

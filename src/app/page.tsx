@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -27,14 +26,16 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { useAuth, useUser, useFirestore } from '@/firebase';
-import { signInAnonymously } from 'firebase/auth';
+import { useAuth, useFirestore } from '@/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { setDoc, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
+  email: z.string().email('Please enter a valid email.'),
+  password: z.string().min(6, 'Password must be at least 6 characters.'),
   age: z.coerce
     .number()
     .int()
@@ -50,79 +51,61 @@ export default function OnboardingPage() {
   const router = useRouter();
   const auth = useAuth();
   const firestore = useFirestore();
-  const { user, loading: userLoading } = useUser();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
+      email: '',
+      password: '',
       gender: '',
       interests: '',
       age: undefined,
     },
   });
 
-  useEffect(() => {
-    if (auth && !user && !userLoading) {
-      signInAnonymously(auth).catch((error) => {
-        console.error('Anonymous sign-in failed', error);
-        toast({
-          variant: 'destructive',
-          title: 'Authentication Failed',
-          description: 'Could not sign you in. Please try again later.',
-        });
-      });
-    }
-  }, [auth, user, userLoading, toast]);
-
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    let currentUser = user;
-
-    // If there's no user, try one more time to sign in.
-    if (!currentUser && auth) {
-      try {
-        const userCredential = await signInAnonymously(auth);
-        currentUser = userCredential.user;
-      } catch (error) {
-        console.error("Anonymous sign-in failed during submit:", error);
-        toast({
-          variant: "destructive",
-          title: "Authentication Failed",
-          description: "We couldn't connect to the server. Please try again in a moment.",
-        });
-        return;
-      }
-    }
-    
-    if (!currentUser || !firestore) {
+    if (!auth || !firestore) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not save profile. Your session may have expired. Please refresh and try again.',
+        description: 'Firebase is not available. Please refresh and try again.',
       });
       return;
     }
     
-    const userRef = doc(firestore, 'users', currentUser.uid);
-    setDoc(userRef, values)
-      .then(() => {
+    try {
+        const { email, password, ...profileData } = values;
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        
+        const userRef = doc(firestore, 'users', user.uid);
+        await setDoc(userRef, profileData);
+        
         router.push(`/dashboard`);
-      })
-      .catch((error) => {
-        console.error("Error saving profile:", error);
+
+    } catch (error: any) {
+        console.error("Error creating account:", error);
+        
+        let description = "An unknown error occurred. Please try again.";
+        if (error.code === 'auth/email-already-in-use') {
+            description = "This email is already in use. Please use a different email or log in.";
+        } else if (error.code === 'auth/weak-password') {
+            description = "The password is too weak. Please use at least 6 characters.";
+        }
+
         toast({
           variant: "destructive",
-          title: "Could not save profile",
-          description: "An error occurred while saving your profile. Please try again.",
+          title: "Could not create account",
+          description: description,
         });
-      });
+    }
   }
 
   const heroImage = PlaceHolderImages.find((img) => img.id === 'login-hero');
 
-  const isLoading = form.formState.isSubmitting || userLoading;
+  const isLoading = form.formState.isSubmitting;
 
   return (
     <div className="w-full lg:grid lg:min-h-screen lg:grid-cols-2 xl:min-h-screen">
@@ -145,6 +128,32 @@ export default function OnboardingPage() {
                     <FormLabel>Name</FormLabel>
                     <FormControl>
                       <Input placeholder="Ada Lovelace" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input type="email" placeholder="ada@example.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="••••••••" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -216,7 +225,7 @@ export default function OnboardingPage() {
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Saving..." : "Get Started"}
+                {isLoading ? "Creating Account..." : "Get Started"}
               </Button>
             </form>
           </Form>

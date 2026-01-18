@@ -1,3 +1,46 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "login-hero",
+      "description": "A calming abstract image with blue and violet tones, representing artificial intelligence and mental well-being.",
+      "imageUrl": "https://images.unsplash.com/photo-1768343428179-e74c9c753525?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjYWxtJTIwYWJzdHJhY3R8ZW58MHx8fHwxNzY4NjYxODU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "calm abstract"
+    },
+    {
+      "id": "avatar-sage",
+      "description": "Avatar for a wise and supportive AI character named Sage.",
+      "imageUrl": "https://images.unsplash.com/photo-1765824641850-21260565fdc6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHx3aXNlJTIwZWxkZXJ8ZW58MHx8fHwxNzY4NzQ3NTUzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wise elder"
+    },
+    {
+      "id": "avatar-spark",
+      "description": "Avatar for an energetic and motivating AI character named Spark.",
+      "imageUrl": "https://images.unsplash.com/photo-1624680548687-1db2f415d45d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxlbmVyZ2V0aWMlMjBwZXJzb258ZW58MHx8fHwxNzY4NzQ3NTUzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "energetic person"
+    },
+    {
+      "id": "avatar-echo",
+      "description": "Avatar for an empathetic and understanding AI character named Echo.",
+      "imageUrl": "https://images.unsplash.com/photo-1761370981110-c56b1fcb2ac4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxlbXBhdGhldGljJTIwZnJpZW5kfGVufDB8fHx8MTc2ODc0NzU1M3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "empathetic friend"
+    },
+    {
+      "id": "community-mindfulness",
+      "description": "Image for a community hub about mindfulness and meditation.",
+      "imageUrl": "https://images.unsplash.com/photo-1528715471579-d1bcf0ba5e83?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxtZWRpdGF0aW9uJTIwbmF0dXJlfGVufDB8fHx8MTc2ODY1NTA1OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "meditation nature"
+    },
+    {
+      "id": "community-creativity",
+      "description": "Image for a community hub about creative expression.",
+      "imageUrl": "https://images.unsplash.com/photo-1501349800519-48093d60bde0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxhcnQlMjBzdXBwbGllc3xlbnwwfHx8fDE3Njg2NjQwMzV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "art supplies"
+    },
+    {
+      "id": "community-activity",
+      "description": "Image for a community hub about staying active.",
+      "imageUrl": "https://images.unsplash.com/photo-1469395446868-fb6a048d5ca3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxydW5uaW5nJTIwc2hvZXN8ZW58MHx8fHwxNzY4NzM5OTgyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "running shoes"
+    }
+  ]
 }

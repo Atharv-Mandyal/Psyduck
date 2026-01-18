@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -93,6 +94,8 @@ export default function OnboardingPage() {
             description = "This email is already in use. Please use a different email or log in.";
         } else if (error.code === 'auth/weak-password') {
             description = "The password is too weak. Please use at least 6 characters.";
+        } else if (error.code === 'auth/configuration-not-found') {
+            description = "The application's authentication service is still being configured. Please try again in a moment."
         }
 
         toast({
@@ -229,6 +232,12 @@ export default function OnboardingPage() {
               </Button>
             </form>
           </Form>
+           <div className="mt-4 text-center text-sm">
+            Already have an account?{' '}
+            <Link href="/login" className="underline">
+              Log in
+            </Link>
+          </div>
         </div>
       </div>
       <div className="hidden bg-muted lg:block">

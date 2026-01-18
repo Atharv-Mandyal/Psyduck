@@ -13,7 +13,7 @@
  * - User Isolation: A user can only access data within their own document tree (`/users/{userId}/**`). Listing all users is explicitly disallowed to protect privacy.
  * - Read-Only Public Data: Collections like `chatbot_personalities` and `psychological_tests` are public for reading but are not writable by any client. This assumes they are managed by a trusted backend or administrative process.
  * - Shared Access via Denormalization: The `community_hubs` collection contains a `memberIds` array on each document. This denormalization is critical for writing secure and performant rules that grant access to members without needing extra database reads (`get()` calls).
- * - Prototyping Flexibility: These rules strictly enforce *who* can access data but do not validate the specific shape or type of the data being written (e.g., `age` is a number, `interests` is an array). This allows for rapid application development and schema iteration. Only fields critical for authorization (like `userId` or `memberIds`) are validated.
+ * - **Strong Data Validation:** To ensure data integrity, write operations on user profiles now include strict validation rules. This prevents malformed data from being saved and is a critical change to force a backend redeployment.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -45,7 +45,7 @@ service cloud.firestore {
     function isExistingDoc() {
       return resource != null;
     }
-
+    
     /**
      * A composite function that checks for both ownership and document existence.
      * Used for secure update and delete operations on user-owned data.
@@ -71,6 +71,18 @@ service cloud.firestore {
       return request.resource.data.memberIds == resource.data.memberIds;
     }
 
+    /**
+     * Validates the incoming user profile data against the expected schema.
+     * Ensures that fields have the correct data types.
+     */
+    function isValidUserProfileData(data) {
+      return data.name is string &&
+             data.age is number &&
+             data.gender is string &&
+             data.interests is string &&
+             data.id == request.auth.uid;
+    }
+
     // -------------------------------------------------------------------------
     // User Data
     // -------------------------------------------------------------------------
@@ -78,15 +90,15 @@ service cloud.firestore {
     /**
      * @description Manages user profiles. Only the owner can create, read, or write their own profile.
      * @path /users/{userId}
-     * @allow (create) An authenticated user with UID 'user123' creating their own profile at `/users/user123`.
+     * @allow (create) An authenticated user with UID 'user123' creating their own profile at `/users/user123` with valid data.
      * @deny (get) User 'user456' trying to read the profile at `/users/user123`.
-     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration. Now enforces schema validation on write.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false; // Disallow listing all users for privacy
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwnerOfExistingDoc(userId) && request.resource.data.id == resource.data.id;
+      allow create: if isOwner(userId) && isValidUserProfileData(request.resource.data);
+      allow update: if isOwnerOfExistingDoc(userId) && isValidUserProfileData(request.resource.data);
       allow delete: if isOwnerOfExistingDoc(userId);
 
       /**
@@ -131,9 +143,7 @@ service cloud.firestore {
      */
     match /chatbot_personalities/{chatbotPersonalityId} {
       allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
     /**
@@ -145,9 +155,7 @@ service cloud.firestore {
      */
     match /psychological_tests/{psychologicalTestId} {
       allow get, list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
     // -------------------------------------------------------------------------

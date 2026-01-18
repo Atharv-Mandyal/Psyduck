@@ -27,9 +27,9 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { useAuth, useFirestore } from '@/firebase';
+import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { setDoc, doc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 
@@ -82,7 +82,8 @@ export default function OnboardingPage() {
         const user = userCredential.user;
         
         const userRef = doc(firestore, 'users', user.uid);
-        await setDoc(userRef, profileData);
+        // Use the non-blocking firestore write, which includes proper error handling
+        setDocumentNonBlocking(userRef, { id: user.uid, ...profileData });
         
         router.push(`/dashboard`);
 
@@ -95,7 +96,7 @@ export default function OnboardingPage() {
         } else if (error.code === 'auth/weak-password') {
             description = "The password is too weak. Please use at least 6 characters.";
         } else if (error.code === 'auth/configuration-not-found') {
-            description = "The application's authentication service is still being configured. Please try again in a moment."
+            description = "The application's authentication service is still being configured. This is a backend issue. Please try again in a moment."
         }
 
         toast({

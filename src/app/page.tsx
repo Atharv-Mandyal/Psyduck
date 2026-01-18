@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -26,6 +27,11 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Logo } from '@/components/logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useAuth, useUser, useFirestore } from '@/firebase';
+import { signInAnonymously } from 'firebase/auth';
+import { setDoc, doc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -42,26 +48,62 @@ const formSchema = z.object({
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const { user, loading: userLoading } = useUser();
+  const { toast } = useToast();
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
       gender: '',
       interests: '',
+      age: undefined,
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    const params = new URLSearchParams({
-      name: values.name,
-      age: values.age.toString(),
-      gender: values.gender,
-      interests: values.interests,
-    });
-    router.push(`/dashboard?${params.toString()}`);
+  useEffect(() => {
+    if (auth && !user && !userLoading) {
+      signInAnonymously(auth).catch((error) => {
+        console.error('Anonymous sign-in failed', error);
+        toast({
+          variant: 'destructive',
+          title: 'Authentication Failed',
+          description: 'Could not sign you in. Please try again later.',
+        });
+      });
+    }
+  }, [auth, user, userLoading, toast]);
+
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!user || !firestore) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not save profile. Firebase not available.',
+      });
+      return;
+    }
+    
+    try {
+      const userRef = doc(firestore, 'users', user.uid);
+      await setDoc(userRef, values);
+      router.push(`/dashboard`);
+    } catch(error) {
+       console.error("Error saving profile:", error);
+       toast({
+        variant: "destructive",
+        title: "Could not save profile",
+        description: "An error occurred while saving your profile. Please try again.",
+       });
+    }
   }
 
   const heroImage = PlaceHolderImages.find((img) => img.id === 'login-hero');
+
+  const isLoading = form.formState.isSubmitting || userLoading;
 
   return (
     <div className="w-full lg:grid lg:min-h-screen lg:grid-cols-2 xl:min-h-screen">
@@ -100,6 +142,7 @@ export default function OnboardingPage() {
                         type="number"
                         placeholder="25"
                         {...field}
+                        onChange={(e) => field.onChange(parseInt(e.target.value, 10) || undefined)}
                         value={field.value ?? ''}
                       />
                     </FormControl>
@@ -153,8 +196,8 @@ export default function OnboardingPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full">
-                Get Started
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? "Saving..." : "Get Started"}
               </Button>
             </form>
           </Form>

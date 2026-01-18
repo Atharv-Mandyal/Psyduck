@@ -1,39 +1,75 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState, useMemo } from 'react';
 import { customizeChatbot } from '@/ai/flows/ai-chatbot-customization';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Bot, User, HeartPulse, Sparkles } from 'lucide-react';
+import { useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
+
+type UserProfile = {
+  name: string;
+  age: number;
+  gender: string;
+  interests: string;
+}
 
 function DashboardContent() {
-  const searchParams = useSearchParams();
-  const name = searchParams.get('name') || 'User';
-  const age = Number(searchParams.get('age'));
-  const gender = searchParams.get('gender') || '';
-  const interests = searchParams.get('interests') || '';
+  const { user, loading: userLoading } = useUser();
+  const firestore = useFirestore();
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+
+  const { data: userProfile, loading: profileLoading } = useDoc<UserProfile>(userProfileRef as any);
 
   const [customization, setCustomization] = useState<{
     personalityTraits: string;
     behavioralTraits: string;
   } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadingCustomization, setLoadingCustomization] = useState(true);
 
   useEffect(() => {
-    if (age && gender && interests) {
-      setLoading(true);
-      customizeChatbot({ age, gender, interests })
-        .then(setCustomization)
-        .finally(() => setLoading(false));
+    if (userProfile) {
+      setLoadingCustomization(true);
+      const { age, gender, interests } = userProfile;
+      if (age && gender && interests) {
+        customizeChatbot({ age, gender, interests })
+          .then(setCustomization)
+          .finally(() => setLoadingCustomization(false));
+      } else {
+        setLoadingCustomization(false);
+      }
     } else {
-      setLoading(false);
+        setLoadingCustomization(false);
     }
-  }, [age, gender, interests]);
+  }, [userProfile]);
 
   const parseTraits = (traits: string) => {
+    if (!traits) return [];
     return traits.split(',').map((trait) => trait.trim());
   };
+
+  const loading = userLoading || profileLoading;
+
+  if (loading) {
+    return (
+       <div className="flex flex-col gap-8">
+         <Skeleton className="h-10 w-1/2" />
+         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+           <Skeleton className="h-24" />
+           <Skeleton className="h-24 md:col-span-2" />
+         </div>
+         <Skeleton className="h-64" />
+      </div>
+    )
+  }
+  
+  const { name, age, gender, interests } = userProfile || { name: 'User', age: null, gender: '', interests: ''};
 
   return (
     <div className="flex flex-col gap-8">
@@ -87,7 +123,7 @@ function DashboardContent() {
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          {loading ? (
+          {loadingCustomization ? (
             <div className="space-y-4">
               <div className="h-8 w-1/4 rounded-md bg-muted animate-pulse" />
               <div className="h-12 w-full rounded-md bg-muted animate-pulse" />

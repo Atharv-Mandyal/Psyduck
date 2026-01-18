@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { customizeChatbot } from '@/ai/flows/ai-chatbot-customization';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,18 +14,20 @@ function DashboardContent() {
   const gender = searchParams.get('gender') || '';
   const interests = searchParams.get('interests') || '';
 
-  const [customization, setCustomization] = React.useState<{
+  const [customization, setCustomization] = useState<{
     personalityTraits: string;
     behavioralTraits: string;
   } | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = useState(true);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (age && gender && interests) {
       setLoading(true);
       customizeChatbot({ age, gender, interests })
         .then(setCustomization)
         .finally(() => setLoading(false));
+    } else {
+      setLoading(false);
     }
   }, [age, gender, interests]);
 
@@ -53,7 +55,7 @@ function DashboardContent() {
           <CardContent>
             <div className="text-2xl font-bold">{name}</div>
             <p className="text-xs text-muted-foreground">
-              {age} years old, {gender}
+              {age ? `${age} years old, ` : ''} {gender}
             </p>
           </CardContent>
         </Card>

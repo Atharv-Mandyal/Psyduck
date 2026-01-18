@@ -18,7 +18,7 @@ const MessageSchema = z.object({
 });
 export type Message = z.infer<typeof MessageSchema>;
 
-export const ChatResponseInputSchema = z.object({
+const ChatResponseInputSchema = z.object({
   characterName: z.string().describe('The name of the AI character.'),
   characterDescription: z
     .string()

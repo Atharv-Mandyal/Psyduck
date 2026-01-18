@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "User Profile",
-      "description": "Represents a user's profile data.",
+      "description": "Represents a user's profile data. This is used to personalize the user experience.",
       "type": "object",
       "properties": {
         "name": { "type": "string" },

@@ -77,7 +77,7 @@ export default function OnboardingPage() {
   }, [auth, user, userLoading, toast]);
 
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore) {
       toast({
         variant: 'destructive',
@@ -87,18 +87,19 @@ export default function OnboardingPage() {
       return;
     }
     
-    try {
-      const userRef = doc(firestore, 'users', user.uid);
-      await setDoc(userRef, values);
-      router.push(`/dashboard`);
-    } catch(error) {
-       console.error("Error saving profile:", error);
-       toast({
-        variant: "destructive",
-        title: "Could not save profile",
-        description: "An error occurred while saving your profile. Please try again.",
-       });
-    }
+    const userRef = doc(firestore, 'users', user.uid);
+    setDoc(userRef, values)
+      .then(() => {
+        router.push(`/dashboard`);
+      })
+      .catch((error) => {
+        console.error("Error saving profile:", error);
+        toast({
+          variant: "destructive",
+          title: "Could not save profile",
+          description: "An error occurred while saving your profile. Please try again.",
+        });
+      });
   }
 
   const heroImage = PlaceHolderImages.find((img) => img.id === 'login-hero');
